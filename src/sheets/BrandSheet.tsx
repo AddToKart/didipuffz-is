@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { archiveBrand, saveBrand, type Brand } from '../lib/api'
+import { archiveBrand, saveBrand, type Brand, type Snapshot } from '../lib/api'
 import { parseAmount } from '../lib/money'
 import { Field, MoneyField, Sheet } from '../ui'
 import { FlavorsField, parseFlavors } from './FlavorsField'
+import { LeftStock, leftStock, removeLabel } from './LeftStock'
 import type { SheetProps } from './types'
 
-export function BrandSheet({ brand, onSaved, close, done }: SheetProps & { brand?: Brand; onSaved?: (id: string) => void }) {
+export function BrandSheet({ brand, data, onSaved, close, done }: SheetProps & { brand?: Brand; data: Snapshot; onSaved?: (id: string) => void }) {
   const [id] = useState(() => brand?.id ?? crypto.randomUUID())
   const [name, setName] = useState(brand?.name ?? '')
   const [priceText, setPriceText] = useState(brand ? String(brand.suggested_price) : '')
@@ -16,10 +17,12 @@ export function BrandSheet({ brand, onSaved, close, done }: SheetProps & { brand
   const list = parseFlavors(flavors)
 
   if (removing && brand) {
+    const left = leftStock(data, data.products.filter((p) => p.brand_id === brand.id).map((p) => p.id))
     return (
-      <Sheet step="remove" title={`Remove ${brand.name}?`} submit="Remove brand" danger onClose={() => setRemoving(false)}
-        onSubmit={async () => { await archiveBrand(brand.id); await done(`Removed ${brand.name}`) }}>
+      <Sheet step="remove" title={`Remove ${brand.name}?`} submit={removeLabel('brand', left)} danger onClose={() => setRemoving(false)}
+        onSubmit={async () => { await archiveBrand(brand.id, left.qty); await done(`Removed ${brand.name}`) }}>
         <p>It disappears from Stock with all its flavors. Its past sales stay in History.</p>
+        <LeftStock left={left} />
       </Sheet>
     )
   }

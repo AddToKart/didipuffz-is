@@ -246,8 +246,8 @@ function Shop({ username = '' }: { username?: string }) {
           done={done}
         />
       )}
-      {open?.sheet === 'brand' && <BrandSheet key={openings} brand={open.brand} close={close} done={done} />}
-      {open?.sheet === 'flavor' && <FlavorSheet key={openings} product={open.product} close={close} done={done} />}
+      {data && open?.sheet === 'brand' && <BrandSheet key={openings} data={data} brand={open.brand} close={close} done={done} />}
+      {data && open?.sheet === 'flavor' && <FlavorSheet key={openings} data={data} product={open.product} close={close} done={done} />}
       {open?.sheet === 'pay' && <PaymentSheet key={openings} sales={open.sales} close={close} done={done} />}
       {open?.sheet === 'password' && <PasswordSheet key={openings} username={username} close={close} done={done} />}
       {open?.sheet === 'setup' && <SetupSheet key={openings} step={open.step} close={close} done={done} />}

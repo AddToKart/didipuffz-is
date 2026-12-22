@@ -221,7 +221,7 @@ export function RestockSheet({
         )}
       </Sheet>
       <AnimatePresence>
-      {adding === 'brand' && <BrandSheet key={forms} onSaved={setPicked} close={() => setAdding(null)} done={added} />}
+      {adding === 'brand' && <BrandSheet key={forms} data={data} onSaved={setPicked} close={() => setAdding(null)} done={added} />}
       {adding === 'flavors' && brand && (
         <AddFlavorsSheet key={forms} brand={brand} close={() => setAdding(null)} done={added} />
       )}

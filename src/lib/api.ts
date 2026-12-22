@@ -62,7 +62,7 @@ export interface Summary {
   month_profit: number
   month_discount: number
 }
-export type EntryKind = 'sale' | 'payment' | 'restock' | 'fund'
+export type EntryKind = 'sale' | 'payment' | 'restock' | 'fund' | 'removal'
 export interface Activity {
   period: string
   collected_profit: number
@@ -202,8 +202,9 @@ export const saveBrand = (id: string, name: string, price: number, flavors: stri
   call('save_brand', { p_id: id, p_name: name, p_price: price, p_flavors: flavors })
 export const saveProduct = (id: string, name: string, price: number | null) =>
   call('save_product', { p_id: id, p_name: name, p_price: price })
-export const archiveProduct = (id: string) => call('archive_product', { p_id: id })
-export const archiveBrand = (id: string) => call('archive_brand', { p_id: id })
+/** `stock` is the number of leftover items he agreed to remove with it. */
+export const archiveProduct = (id: string, stock: number) => call('archive_product', { p_id: id, p_stock: stock })
+export const archiveBrand = (id: string, stock: number) => call('archive_brand', { p_id: id, p_stock: stock })
 export const checkout = (
   id: string,
   items: { product_id: string; qty: number; price: number; discount: number }[],

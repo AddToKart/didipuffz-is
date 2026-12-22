@@ -12,9 +12,9 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect } from '@/components/ui/native-select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Empty, Sheet } from '../ui'
-import { PackagePlus, Receipt, Wallet, HandCoins } from 'lucide-react'
+import { PackageMinus, PackagePlus, Receipt, Wallet, HandCoins } from 'lucide-react'
 
-const events = { sale: <Receipt />, payment: <HandCoins />, fund: <Wallet />, restock: <PackagePlus /> }
+const events = { sale: <Receipt />, payment: <HandCoins />, fund: <Wallet />, restock: <PackagePlus />, removal: <PackageMinus /> }
 
 const PAGE = 30
 const day = new Intl.DateTimeFormat('en-PH', {
@@ -30,6 +30,7 @@ const consequence = {
   payment: 'This reverses the whole payment across all affected balances.',
   restock: 'These items leave your stock, and any puhunan or tubo used goes back to your cash.',
   fund: 'Only this cash entry is reversed. Later transactions stay in place.',
+  removal: 'The items and their flavor go back to Stock. Cancelled reservations stay cancelled.',
 }
 
 export function History({ records, done }: { records: Records; done: (m: string) => Promise<void> }) {
@@ -100,6 +101,7 @@ export function History({ records, done }: { records: Records; done: (m: string)
             <option value="sale">Sales & opening debts</option>
             <option value="payment">Payments</option>
             <option value="restock">Stock entries</option>
+            <option value="removal">Removed stock</option>
             <option value="fund">Cash adjustments</option>
           </NativeSelect>
           {!old && (
@@ -177,7 +179,7 @@ export function History({ records, done }: { records: Records; done: (m: string)
           }}
         >
           <p>
-            <strong>{undo.title}</strong>, {peso(Math.abs(undo.amount))}
+            <strong>{undo.title}</strong>{undo.amount !== 0 && `, ${peso(Math.abs(undo.amount))}`}
           </p>
           <p>{consequence[undo.kind]} It stays in the history, marked as undone.</p>
         </Sheet>
