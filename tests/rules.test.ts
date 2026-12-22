@@ -194,6 +194,56 @@ describe('mistakes', () => {
     expect((await q('select * from v_activity')).filter((a) => !a.voided_at)).toHaveLength(0)
   })
 
+  test('removing a flavor or brand that still has stock, and undoing it', async () => {
+    const { b, products: [grapes, mango] } = await brand('MAC', 250, ['Mango', 'Grapes'])
+    const r = id(), s = id()
+    await q("select setup_shop('cash',$1,0,1000,'')", [id()])
+    await restock(r, mango!, 3, 135, [405, 0, 0])
+    await restock(id(), grapes!, 2, 100, [200, 0, 0])
+    await sell(s, mango!, 1, 250, 250)
+    await q('select reserve_stock($1,$2,1,$3)', [id(), mango, 'Ana'])
+    const before = await summary()
+    expect(before).toMatchObject({ stock_qty: 4, stock_value: 470 })
+
+    // The number must be the one he saw, reserved items included. A refusal changes nothing.
+    for (const n of [0, 1, 3]) await expect(q('select archive_product($1,$2)', [mango, n])).rejects.toThrow('still stock: 2 left')
+    expect(await summary()).toEqual(before)
+    expect(await q('select * from v_products')).toHaveLength(2)
+
+    await q('select archive_product($1,2)', [mango])
+    await q('select archive_product($1,2)', [mango])
+    expect(await summary()).toEqual({ ...before, stock_qty: 2, stock_value: 200 })
+    expect(await q('select id from holds where not released')).toHaveLength(0)
+    const removed = () => q("select * from v_activity where kind='removal' order by created_at")
+    expect(await removed()).toHaveLength(1)
+    const [entry] = await removed()
+    expect(entry).toMatchObject({ title: 'Removed stock, 2 items', detail: 'MAC Mango ×2, puhunan ₱270.00', amount: '0', collected_profit: '0', units_sold: 0 })
+    await expect(voidEntry('restock', r)).rejects.toThrow('sold or removed')
+
+    // Undoing a sale brings back only what was sold, not what was removed.
+    await voidEntry('sale', s)
+    expect((await q('select on_hand from v_products where id=$1', [mango]))[0]).toEqual({ on_hand: 1 })
+    await voidEntry('removal', entry!.id)
+    await voidEntry('removal', entry!.id)
+    expect((await q('select on_hand from v_products where id=$1', [mango]))[0]).toEqual({ on_hand: 3 })
+
+    await expect(q('select archive_brand($1)', [b])).rejects.toThrow('still stock: 5 left')
+    await q('select archive_brand($1,5)', [b])
+    expect(await summary()).toMatchObject({ stock_qty: 0, stock_value: 0 })
+    expect(await q('select * from v_products')).toHaveLength(0)
+    const brandEntry = (await removed()).find((x) => !x.voided_at)!
+    expect(brandEntry.detail).toBe('MAC Grapes ×2, MAC Mango ×3, puhunan ₱605.00')
+    // The name was used again: undo is refused whole.
+    const again = await brand()
+    await expect(voidEntry('removal', brandEntry.id)).rejects.toThrow('name is used again')
+    expect(await summary()).toMatchObject({ stock_qty: 0 })
+    await q('select archive_brand($1)', [again.b])
+    await voidEntry('removal', brandEntry.id)
+    expect(await summary()).toMatchObject({ stock_qty: 5, stock_value: 605 })
+    await voidEntry('restock', r)
+    expect(await summary()).toMatchObject({ stock_qty: 2, capital: 800 })
+  })
+
   test('brands and flavors: duplicates are rejected or skipped', async () => {
     const { b } = await brand('MAC', 250, ['Mango', ' mango ', '', 'Grapes'])
     await q('select save_brand($1,$2,$3,$4)', [b, 'MAC 1500', 260, ['GRAPES', 'Lychee']])
@@ -427,6 +477,9 @@ test('security: outsiders get nothing, accounts never see each other, and tables
   await q('select checkout($1,$2,$3,$4,null)', [id(), JSON.stringify([{ product_id: products[0], qty: 1, price: 250, discount: 0 }]), 250, ''])
   await q('select reserve_stock($1,$2,1,$3)', [id(), products[0], 'Ana'])
   await q("select setup_shop('finish',$1,0,0,'')", [id()])
+  const old = await brand('Old')
+  await restock(id(), old.products[0]!, 1, 100, [0, 0, 100])
+  await q('select archive_brand($1,1)', [old.b])
 
   const other = id()
   await db.query('insert into auth.users values ($1)', [other])
@@ -455,11 +508,14 @@ test('security: outsiders get nothing, accounts never see each other, and tables
   expect(loose.rows).toEqual([])
   // Undoing or editing someone else's entry by its id does nothing.
   const before = await q('select * from v_summary')
-  for (const [kind, table] of [['sale', 'sales'], ['payment', 'payments'], ['restock', 'restocks'], ['fund', 'fund_moves']]) {
+  for (const [kind, table] of [['sale', 'sales'], ['payment', 'payments'], ['restock', 'restocks'], ['fund', 'fund_moves'], ['removal', 'removals']]) {
     for (const row of await q(`select id from ${table}`)) await stranger('select void_entry($1,$2)', [kind, row.id]).catch(() => {})
     expect(await q(`select id from ${table} where voided_at is not null`), table).toEqual([])
   }
   await stranger('select save_product($1,$2,1)', [products[0], 'Hacked']).catch(() => {})
+  await stranger('select archive_product($1,4)', [products[0]])
+  await stranger('select archive_brand($1,4)', [(await q('select brand_id from v_products'))[0]!.brand_id])
+  await expect(q('select remove_stock($1,4)', [[products[0]]])).rejects.toThrow(/permission denied/)
   await stranger('select release_stock($1)', [(await q('select id from holds'))[0]!.id])
   expect(await q('select id from holds where released')).toEqual([])
   expect((await q('select name from products'))[0]!.name).toBe('Mango')
