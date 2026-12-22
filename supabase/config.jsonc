@@ -1,0 +1,18 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "didipuffz",
+
+  // Only the login settings this app depends on. Anything not listed here is
+  // left as it is on Supabase. Preview with `npx supabase config diff`, then
+  // apply with `npx supabase config push`.
+  "auth": {
+    // Set to false once the shop owner has made his account.
+    "enable_signup": true,
+    "minimum_password_length": 8,
+    "email": {
+      // Usernames are stored as addresses that can't receive mail, so a
+      // confirmation email would lock everyone out.
+      "enable_confirmations": false
+    }
+  }
+}
