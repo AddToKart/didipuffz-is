@@ -4,5 +4,6 @@ dist
 .env.*
 !.env.example
 .vercel
+supabase/.temp
 # Real customer names and balances. Keep it on this computer only.
 supabase/import_excel.sql
