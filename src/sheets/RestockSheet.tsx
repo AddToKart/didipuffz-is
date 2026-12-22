@@ -72,7 +72,7 @@ export function RestockSheet({
             </p>
           ) : count ? (
             <p>
-              {count} items · {peso(total)}
+              {count} {count === 1 ? 'item' : 'items'} · {peso(total)}
             </p>
           ) : null
         }

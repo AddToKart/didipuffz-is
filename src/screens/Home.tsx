@@ -71,7 +71,7 @@ export function Home({ data, records, open }: { data: Snapshot; records: Records
         <ol className="grid w-full gap-3 md:grid-cols-3">
           {[
             { name: 'Starting cash', note: `${peso(s.capital + s.profit)} recorded`, disabled: !!(s.capital || s.profit), go: () => open({ sheet: 'setup', step: 'cash' }) },
-            { name: 'Stock you already have', note: `${s.stock_qty} items recorded`, go: () => open({ sheet: 'restock', opening: true }) },
+            { name: 'Stock you already have', note: `${s.stock_qty} item${s.stock_qty === 1 ? '' : 's'} recorded`, go: () => open({ sheet: 'restock', opening: true }) },
             { name: 'Utang people owe you', note: `${peso(s.owed)} recorded`, go: () => open({ sheet: 'setup', step: 'debt' }) },
           ].map((step, i) => (
             <motion.li key={step.name} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', duration: 0.6, bounce: 0.2, delay: 0.1 + i * 0.08 }}>
@@ -133,10 +133,10 @@ export function Home({ data, records, open }: { data: Snapshot; records: Records
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4.5 xl:grid-cols-4">
           {[
-            { name: 'Sales this month', value: s.month_total, note: `${s.month_qty} items` },
+            { name: 'Sales this month', value: s.month_total, note: `${s.month_qty} item${s.month_qty === 1 ? '' : 's'}` },
             { name: 'Profit this month', value: s.month_profit, note: 'counts unpaid sales' },
             { name: 'Utang to collect', value: s.owed, note: `${people.length} ${people.length === 1 ? 'person' : 'people'}` },
-            { name: 'Stock at puhunan', value: s.stock_value, note: `${s.stock_qty} items` },
+            { name: 'Stock at puhunan', value: s.stock_value, note: `${s.stock_qty} item${s.stock_qty === 1 ? '' : 's'}` },
           ].map((x) => (
             <div key={x.name} className="min-w-0 border-l-3 pl-3.5">
               <dt className="text-[0.92rem] text-muted-foreground">{x.name}</dt>
