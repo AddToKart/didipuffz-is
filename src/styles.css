@@ -1,0 +1,93 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+:root {
+  color-scheme: light;
+  --radius: 0.75rem;
+  --background: #f4f1f7;
+  --foreground: #2a1038;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: #fff;
+  --popover-foreground: var(--foreground);
+  --primary: #5b1e86;
+  --primary-foreground: #fff;
+  --secondary: #f1e8f8;
+  --secondary-foreground: var(--primary);
+  --muted: #f4f1f7;
+  --muted-foreground: #6d5f78;
+  --accent: #f1e8f8;
+  --accent-foreground: var(--foreground);
+  --destructive: #b3203a;
+  --border: #e6e0ec;
+  --input: #e6e0ec;
+  --ring: #5b1e86;
+  /* chart colors, checked for color blindness in this order: grape, mint, lychee, mango, ghost */
+  --chart-1: #6b2fa0;
+  --chart-2: #12946a;
+  --chart-3: #e8517f;
+  --chart-4: #c97700;
+  --chart-5: #b3a6bf;
+  --berry: #34124a;
+  --mango: #ffc93c;
+  --gain: #0b7350;
+  --owed: #b3295a;
+}
+
+@theme inline {
+  --font-sans: 'Hanken Grotesk Variable', system-ui, sans-serif;
+  --font-display: 'Unbounded Variable', 'Hanken Grotesk Variable', sans-serif;
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 6px);
+  --radius-3xl: calc(var(--radius) + 10px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-berry: var(--berry);
+  --color-mango: var(--mango);
+  --color-gain: var(--gain);
+  --color-owed: var(--owed);
+}
+
+@theme {
+  --breakpoint-xs: 30rem;
+  --breakpoint-md: 47.5rem;
+  --breakpoint-lg: 62.5rem;
+  /* side padding of the page; full-width bands undo it with -mx-gutter */
+  --spacing-gutter: clamp(1rem, 2.4vw, 2.75rem);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background font-sans text-foreground; line-height: 1.45; }
+  h1 { @apply font-display text-[1.6rem] leading-tight font-[650] tracking-[-0.03em]; }
+  h2 { @apply text-[1.1rem] leading-snug font-bold tracking-[-0.01em]; }
+  h3 { @apply font-bold; }
+  small { @apply block text-[0.84rem] font-[450] tracking-normal text-muted-foreground; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-ring; }
+  summary { @apply cursor-pointer; }
+  ::-ms-reveal { display: none; } /* Edge adds its own eye beside ours */
+}

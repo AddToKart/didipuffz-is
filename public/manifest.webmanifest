@@ -1,0 +1,9 @@
+{
+  "name": "Didipuffz Inventory",
+  "short_name": "Didipuffz",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#34124a",
+  "theme_color": "#34124a",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
