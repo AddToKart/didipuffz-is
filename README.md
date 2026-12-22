@@ -24,7 +24,7 @@ It runs at https://didipuffz.vercel.app, with its data in the Supabase project `
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Singapore region, the closest to Manila.
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `supabase/migrations/0002_workflows.sql` and `supabase/migrations/0003_reports.sql` in order. Skip any migrations you already applied.
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_workflows.sql`, `0003_reports.sql` and `0004_remove_with_stock.sql` in order. Skip any migrations you already applied.
 3. In **Authentication > Sign In / Providers**:
    - **Allow new users to sign up**: on, for now.
    - **Email**: enabled, with **Confirm email** turned **off**. Usernames have no mailbox, so a confirmation could never arrive.
@@ -77,6 +77,7 @@ Open **History** or choose **Reports** on Home. Tap a bar or select a month to c
 - **Tubo collected** counts the part of each payment above the receipt’s remaining cost. It excludes cash deposits, withdrawals and restocks.
 - **Gross profit** is sales minus the cost of items sold in the sale month. This includes unpaid sales and losses. Discounts already reduce sales.
 - **Units sold** counts pieces, including those sold on credit. **Restocked** excludes starting inventory. Reservations affect neither figure until sold.
+- **Removed stock** is what was left when a flavor or brand was removed. It leaves the stock without changing cash, tubo or gross profit; its puhunan is written in the entry. Undo it from the log.
 - **Export Excel** downloads monthly totals and the full transaction log for the month or all months, regardless of log search filters. Undone rows remain labeled with their numeric fields blank. Balances reflect the export date. The file can contain customer names.
 
 ## Work on it
