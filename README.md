@@ -13,6 +13,14 @@ Use Node.js 24 or newer. Run `npm ci` once if dependencies are missing.
 
 Open the local URL printed in the terminal. The demo runs the SQL migrations in memory with PGlite. It skips login and ignores Supabase credentials. Tabs share the same test shop until you stop the process with Ctrl+C. Restart to reset. Use fictional data only.
 
+## The live site
+
+It runs at https://didipuffz.vercel.app, with its data in the Supabase project `didipuffz` (`csifyvsckdggpyhvpmaa`, Singapore). The two sections after this one are only needed to build it again from scratch.
+
+- Pushing to `main` updates the site.
+- For a database change, add a new file to `supabase/migrations` and never edit an applied one. Once per computer, run `npx supabase link csifyvsckdggpyhvpmaa`. Then preview with `npx supabase db push --remote --dry-run` and apply with `npx supabase db push --remote`.
+- Login settings are in `supabase/config.jsonc`. Preview with `npx supabase config diff` and apply with `npx supabase config push`.
+
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Singapore region, the closest to Manila.
