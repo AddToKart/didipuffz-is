@@ -6,6 +6,7 @@
   // left as it is on Supabase. Preview with `npx supabase config diff`, then
   // apply with `npx supabase config push`.
   "auth": {
+    "site_url": "https://didipuffz.vercel.app",
     // Set to false once the shop owner has made his account.
     "enable_signup": true,
     "minimum_password_length": 8,
