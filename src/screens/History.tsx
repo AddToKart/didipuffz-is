@@ -29,7 +29,7 @@ const consequence = {
   sale: 'Undo reverses the whole sale or opening debt and all its payments. Sold items return to stock.',
   payment: 'This reverses the whole payment across all affected balances.',
   restock: 'These items leave your stock, and any puhunan or tubo used goes back to your cash.',
-  fund: 'Only this cash entry is reversed. Later transactions stay in place.',
+  fund: 'This reverses the cash entry, including both sides of a cash count adjustment.',
   removal: 'The items and their flavor go back to Stock. Cancelled reservations stay cancelled.',
 }
 
@@ -101,7 +101,7 @@ export function History({ records, done }: { records: Records; done: (m: string)
             <option value="sale">Sales & opening debts</option>
             <option value="payment">Payments</option>
             <option value="restock">Stock entries</option>
-            <option value="removal">Removed stock</option>
+            <option value="removal">Removed stock &amp; personal use</option>
             <option value="fund">Cash adjustments</option>
           </NativeSelect>
           {!old && (

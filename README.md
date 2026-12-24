@@ -24,7 +24,7 @@ It runs at https://didipuffz.vercel.app, with its data in the Supabase project `
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Singapore region, the closest to Manila.
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_workflows.sql`, `0003_reports.sql` and `0004_remove_with_stock.sql` in order. Skip any migrations you already applied.
+2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_workflows.sql`, `0003_reports.sql`, `0004_remove_with_stock.sql` and `0005_cash_and_purchases.sql` in order. Skip any migrations you already applied.
 3. In **Authentication > Sign In / Providers**:
    - **Allow new users to sign up**: on, for now.
    - **Email**: enabled, with **Confirm email** turned **off**. Usernames have no mailbox, so a confirmation could never arrive.
@@ -101,7 +101,9 @@ Once the first migration has been run on the real project, don't edit it. Put fu
 
 ## Daily use
 
-- Use Restock for new purchases. Each flavor starts at its own last cost. A brand default applies to all flavors without manual edits. Check the item list, funding and remaining cash before confirming. Personal money goes straight to the purchase.
+- Use Restock for new purchases. Each flavor starts at its last supplier cost. Add gas or delivery on the review screen to spread it across all units. Choose the funding source before confirming. A brand default applies to all flavors without manual edits. Check the item list, funding and remaining cash before confirming. Personal money goes straight to the purchase.
+- On Home, **Check cash balance** records a cash count and the chosen puhunan and tubo split. It creates an undoable History adjustment without recording new sales or collected tubo.
+- In Stock, open a flavor and choose **Record personal use** to take available units out at cost. It creates a History entry you can undo.
 - Stock shows available units. Two or fewer available is low stock. Reserved units stay in inventory value and cannot be sold to another buyer. Release or complete holds from Stock. Undoing a completed sale returns units to available stock.
 - Price buttons apply per piece. The extra discount applies once across the whole receipt. The sale uses FIFO per flavor and recovers the combined cost first.
 - Customer payments apply oldest first. History shows each allocation separately. Undoing one payment allocation reverses the whole collection. Undoing a sale reverses the whole receipt and its payments.

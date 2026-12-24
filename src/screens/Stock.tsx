@@ -37,7 +37,8 @@ export function Stock({
       const shown = own.filter(
         (p) => (!hideEmpty || p.on_hand > 0) && `${brand.name} ${p.name}`.toLowerCase().includes(term),
       )
-      return { brand, own, shown, left: own.reduce((n, p) => n + p.on_hand, 0) }
+      return { brand, own, shown, left: own.reduce((n, p) => n + p.on_hand, 0),
+        stockCost: own.reduce((total, p) => total + p.stock_value, 0) }
     })
     .filter((g) => g.shown.length > 0 || (!term && !hideEmpty))
 
@@ -117,7 +118,7 @@ export function Stock({
           }
         }} />
       <div className="grid items-start gap-5 md:grid-cols-[repeat(auto-fill,minmax(340px,1fr))]">
-        {groups.map(({ brand, own, shown, left }) => (
+        {groups.map(({ brand, own, shown, left, stockCost }) => (
           <motion.section layout="position" key={brand.id} className="overflow-hidden rounded-2xl bg-card" transition={{ type: 'spring', duration: 0.45, bounce: 0.1 }}>
             <header className="flex flex-wrap items-center gap-x-1.5 gap-y-1 px-4.5 pt-4 pb-3">
               <h2 className="flex min-w-0 flex-1 items-center gap-3 wrap-anywhere">
@@ -127,6 +128,7 @@ export function Stock({
               <p className="order-1 basis-full text-[0.92rem] text-muted-foreground">
                 {left} available, {own.length} {own.length === 1 ? 'flavor' : 'flavors'}, usually{' '}
                 {peso(brand.suggested_price)}
+                <small>{peso(stockCost)} puhunan still in stock</small>
               </p>
               <Button
                 variant="ghost" size="sm"

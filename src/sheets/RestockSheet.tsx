@@ -1,13 +1,13 @@
 import { useState } from 'react'
 import { recordRestock, type Snapshot } from '../lib/api'
-import { fundRestock, parseAmount, peso, round } from '../lib/money'
+import { fundRestock, parseAmount, peso, round, type Funding } from '../lib/money'
 import { Plus } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { Button } from '@/components/ui/button'
 import { NativeSelect } from '@/components/ui/native-select'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Reveal } from '../motion'
-import { Box, Labelled, MoneyField, Row, Sheet, Stepper } from '../ui'
+import { Box, Field, Labelled, MoneyField, Row, Sheet, Stepper } from '../ui'
 import { AddFlavorsSheet } from './AddFlavorsSheet'
 import { BrandSheet } from './BrandSheet'
 import type { SheetProps } from './types'
@@ -33,26 +33,30 @@ export function RestockSheet({
   const [cost, setCost] = useState<Record<string, string>>({})
   const [defaults, setDefaults] = useState<Record<string, string>>({})
   const [review, setReview] = useState(false)
-  const [source, setSource] = useState('')
-  const [custom, setCustom] = useState('0')
+  const [source, setSource] = useState<Funding | ''>('')
+  const [customCapital, setCustomCapital] = useState('0')
+  const [customProfit, setCustomProfit] = useState('0')
+  const [pickup, setPickup] = useState('')
+  const [pickupNote, setPickupNote] = useState('')
   const [lastCosts] = useState(() => new Map(data.products.map((p) => [p.id, p.last_cost])))
   const rows = data.products.map((p) => ({
     p,
     n: qty[p.id] ?? 0,
-    value: cost[p.id] ?? defaults[p.brand_id] ?? String(lastCosts.get(p.id) ?? ''),
+    value: cost[p.id] ?? (defaults[p.brand_id]?.trim() || undefined) ?? String(lastCosts.get(p.id) ?? ''),
   }))
   const lines = rows.filter((r) => r.n > 0)
   const missing = lines.find((r) => parseAmount(r.value) === null)
-  const total = round(lines.reduce((s, r) => s + r.n * (parseAmount(r.value) ?? 0), 0))
+  const itemsTotal = round(lines.reduce((s, r) => s + r.n * (parseAmount(r.value) ?? 0), 0))
   const count = lines.reduce((s, r) => s + r.n, 0)
   const { capital, profit } = data.summary
-  const money = fundRestock(total, capital, profit, source === 'profit')
-  const maxProfit = Math.min(money.short, Math.max(0, profit))
-  const use = source === 'custom' ? parseAmount(custom) : money.fromProfit
-  const needsChoice = !opening && money.short > 0
+  const pickupCost = opening ? 0 : parseAmount(pickup.trim() || '0')
+  const total = round(itemsTotal + (pickupCost ?? 0))
+  const cashCapital = parseAmount(customCapital)
+  const cashProfit = parseAmount(customProfit)
+  const money = fundRestock(total, capital, profit, source || 'capital', cashCapital ?? 0, cashProfit ?? 0)
   const invalid =
-    needsChoice && (!source || use === null || use > maxProfit || (source === 'profit' && !maxProfit))
-  const personal = round(money.short - (use ?? 0))
+    !opening &&
+    (!source || !money.valid || (source === 'custom' && (cashCapital === null || cashProfit === null)))
   const added = async () => {
     if (!(await reload())) throw new Error('Saved. Check your connection and retry to refresh the list.')
     setAdding(null)
@@ -63,8 +67,8 @@ export function RestockSheet({
         step={review ? 'review' : 'items'}
         title={opening ? 'Existing stock' : review ? 'Review purchase' : 'Restock'}
         onClose={close}
-        dirty={!!(count || Object.keys(cost).length || Object.keys(defaults).length)}
-        disabled={!count || !!missing || (review && invalid)}
+        dirty={!!(count || Object.keys(cost).length || Object.keys(defaults).length || pickup || pickupNote)}
+        disabled={!count || !!missing || pickupCost === null || (review && invalid)}
         note={
           missing ? (
             <p className="text-owed">
@@ -80,7 +84,6 @@ export function RestockSheet({
         onSubmit={async () => {
           if (!review) {
             setReview(true)
-            setSource('')
             return
           }
           await recordRestock({
@@ -92,70 +95,136 @@ export function RestockSheet({
               unit_cost: parseAmount(value)!,
             })),
             fromCapital: opening ? 0 : money.fromCapital,
-            fromProfit: opening ? 0 : use!,
-            newMoney: opening ? 0 : personal,
+            fromProfit: opening ? 0 : money.fromProfit,
+            newMoney: opening ? 0 : money.newMoney,
+            pickupCost: pickupCost!,
+            pickupNote,
           })
           await done('Added ' + count + ' to stock')
         }}
       >
         {review ? (
           <>
-            {data.brands.map((b) => {
-              const items = lines.filter((r) => r.p.brand_id === b.id)
-              return (
-                items.length > 0 && (
-                  <div key={b.id}>
-                    <h2>{b.name}</h2>
-                    {items.map(({ p, n, value }) => (
-                      <Row key={p.id} className="min-h-12">
-                        <span>
-                          {p.name}
-                          <small>
-                            {n} × {peso(Number(value.replaceAll(',', '')))}
-                          </small>
-                        </span>
-                        {peso(n * parseAmount(value)!)}
-                      </Row>
-                    ))}
-                  </div>
-                )
-              )
-            })}
-            <Button type="button" variant="outline" onClick={() => setReview(false)}>
-              Edit items or add another brand
-            </Button>
+            <details className="rounded-xl border px-3.5 py-2.5">
+              <summary className="cursor-pointer font-semibold">
+                Review {count} {count === 1 ? 'item' : 'items'} · {peso(itemsTotal)}
+              </summary>
+              <div className="mt-2.5 grid gap-2.5">
+                {data.brands.map((b) => {
+                  const items = lines.filter((r) => r.p.brand_id === b.id)
+                  return (
+                    items.length > 0 && (
+                      <div key={b.id}>
+                        <h2>{b.name}</h2>
+                        {items.map(({ p, n, value }) => (
+                          <Row key={p.id} className="min-h-12">
+                            <span>
+                              {p.name}
+                              <small>
+                                {n} × {peso(Number(value.replaceAll(',', '')))}
+                              </small>
+                            </span>
+                            {peso(n * parseAmount(value)!)}
+                          </Row>
+                        ))}
+                      </div>
+                    )
+                  )
+                })}
+                <Button type="button" variant="outline" onClick={() => setReview(false)}>
+                  Edit items or add another brand
+                </Button>
+              </div>
+            </details>
             {opening ? (
               <p>Starting inventory only. Cash stays unchanged.</p>
             ) : (
               <>
-                <p>
-                  Use {peso(money.fromCapital)} from puhunan. Available tubo is {peso(profit)}.
-                </p>
-                {needsChoice && (
-                  <>
-                    <h2>Cover the {peso(money.short)} shortage</h2>
-                    <RadioGroup value={source} onValueChange={setSource} aria-label="How to cover the shortage">
-                      {['personal', ...(maxProfit > 0 ? ['profit', 'custom'] : [])].map((k) => (
-                        <label className="flex min-h-11 cursor-pointer items-center gap-2.5" key={k}>
-                          <RadioGroupItem value={k} />
-                          {k === 'personal'
-                            ? 'Pay from my pocket'
-                            : k === 'profit'
-                              ? 'Use tubo first, then personal money'
-                              : 'Choose how much tubo to use'}
-                        </label>
-                      ))}
-                    </RadioGroup>
-                    <Reveal show={source === 'custom'}>
-                      <MoneyField label="Use tubo" value={custom} onChange={setCustom} hint={'Up to ' + peso(maxProfit)} />
-                    </Reveal>
-                  </>
-                )}
+                <Box>
+                  <MoneyField
+                    label="Pickup expense (optional)"
+                    value={pickup}
+                    onChange={setPickup}
+                    placeholder="0"
+                    hint="Gas or delivery is spread across these items and recovered as puhunan when they sell."
+                  />
+                  {pickupCost === null && (
+                    <small className="text-owed">Enter a peso amount with up to two decimal places.</small>
+                  )}
+                  {!!pickupCost && (
+                    <Field
+                      label="Expense note (optional)"
+                      placeholder="e.g. Gas for supplier pickup"
+                      value={pickupNote}
+                      onChange={(e) => setPickupNote(e.target.value)}
+                    />
+                  )}
+                  <Row>
+                    <span>Items from supplier</span>
+                    {peso(itemsTotal)}
+                  </Row>
+                  <Row>
+                    <span>Total with pickup</span>
+                    {peso(total)}
+                  </Row>
+                </Box>
+                <div className="grid gap-2">
+                  <h2>How will you pay?</h2>
+                  <small>
+                    {peso(capital)} cash puhunan and {peso(profit)} cash tubo available
+                  </small>
+                  <RadioGroup
+                    value={source}
+                    onValueChange={(value) => setSource(value as Funding)}
+                    aria-label="Restock funding"
+                  >
+                    {(
+                      [
+                        ['capital', 'Use cash puhunan, then personal money'],
+                        ['capital_then_profit', 'Use cash puhunan first, then tubo'],
+                        ['profit_first', 'Use tubo first, then cash puhunan'],
+                        ['personal', 'Pay entirely from my pocket'],
+                        ['custom', 'Choose the exact amounts'],
+                      ] satisfies [Funding, string][]
+                    ).map(([value, label]) => (
+                      <label className="flex min-h-11 cursor-pointer items-center gap-2.5" key={value}>
+                        <RadioGroupItem value={value} />
+                        {label}
+                      </label>
+                    ))}
+                  </RadioGroup>
+                  <Reveal show={source === 'custom'}>
+                    <div className="grid gap-3">
+                      <MoneyField
+                        label="Use cash puhunan"
+                        value={customCapital}
+                        onChange={setCustomCapital}
+                      />
+                      <MoneyField label="Use cash tubo" value={customProfit} onChange={setCustomProfit} />
+                    </div>
+                  </Reveal>
+                  {source === 'custom' && invalid && (
+                    <small className="text-owed">Check each cash balance and the total purchase cost.</small>
+                  )}
+                </div>
                 {!invalid && (
                   <Box>
-                    <p>Tubo used {peso(use!)}</p>
-                    <p>Personal money {peso(personal)}</p>
-                    <strong>Cash left {peso(capital + profit - money.fromCapital - use!)}</strong>
+                    <Row>
+                      <span>From cash puhunan</span>
+                      {peso(money.fromCapital)}
+                    </Row>
+                    <Row>
+                      <span>From cash tubo</span>
+                      {peso(money.fromProfit)}
+                    </Row>
+                    <Row>
+                      <span>From your pocket</span>
+                      {peso(money.newMoney)}
+                    </Row>
+                    <Row className="border-t pt-2">
+                      <span>Shop cash after purchase</span>
+                      {peso(round(capital + profit - money.fromCapital - money.fromProfit))}
+                    </Row>
                   </Box>
                 )}
               </>
@@ -221,10 +290,18 @@ export function RestockSheet({
         )}
       </Sheet>
       <AnimatePresence>
-      {adding === 'brand' && <BrandSheet key={forms} data={data} onSaved={setPicked} close={() => setAdding(null)} done={added} />}
-      {adding === 'flavors' && brand && (
-        <AddFlavorsSheet key={forms} brand={brand} close={() => setAdding(null)} done={added} />
-      )}
+        {adding === 'brand' && (
+          <BrandSheet
+            key={forms}
+            data={data}
+            onSaved={setPicked}
+            close={() => setAdding(null)}
+            done={added}
+          />
+        )}
+        {adding === 'flavors' && brand && (
+          <AddFlavorsSheet key={forms} brand={brand} close={() => setAdding(null)} done={added} />
+        )}
       </AnimatePresence>
     </>
   )

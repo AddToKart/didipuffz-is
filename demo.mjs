@@ -107,6 +107,9 @@ for (const name of [
   'collect_payment',
   'setup_shop',
   'record_restock',
+  'record_purchase',
+  'record_personal_use',
+  'reconcile_cash',
   'record_fund_move',
   'void_entry',
 ]) {

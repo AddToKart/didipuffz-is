@@ -8,7 +8,9 @@ export const round = (n: number) => Math.round(n * 100) / 100
 /** Reads a typed amount. Returns null when it is empty or not a valid amount. */
 export function parseAmount(text: string): number | null {
   const clean = text.replaceAll(',', '').trim()
-  return /^\d+(\.\d{0,2})?$/.test(clean) ? Number(clean) : null
+  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null
+  const amount = Number(clean)
+  return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null
 }
 
 /** Puhunan of the next `qty` pieces, oldest first. A preview; the database computes the real one. */
@@ -29,10 +31,32 @@ export function split(total: number, cost: number, paid: number) {
   return { capital, profit: round(paid - capital), owed: round(total - paid) }
 }
 
-/** Pays from puhunan first, then optionally tubo, and the rest is new money. */
-export function fundRestock(total: number, capital: number, profit: number, useProfit: boolean) {
-  const fromCapital = Math.min(total, Math.max(capital, 0))
-  const short = round(total - fromCapital)
-  const fromProfit = useProfit ? Math.min(short, Math.max(profit, 0)) : 0
-  return { fromCapital, fromProfit, newMoney: round(short - fromProfit), short }
+export type Funding = 'capital' | 'capital_then_profit' | 'profit_first' | 'personal' | 'custom'
+
+export function fundRestock(total: number, capital: number, profit: number, source: Funding,
+  customCapital = 0, customProfit = 0) {
+  const availableCapital = Math.max(capital, 0)
+  const availableProfit = Math.max(profit, 0)
+  let fromCapital = 0
+  let fromProfit = 0
+  switch (source) {
+    case 'capital':
+      fromCapital = Math.min(total, availableCapital)
+      break
+    case 'capital_then_profit':
+      fromCapital = Math.min(total, availableCapital)
+      fromProfit = Math.min(round(total - fromCapital), availableProfit)
+      break
+    case 'profit_first':
+      fromProfit = Math.min(total, availableProfit)
+      fromCapital = Math.min(round(total - fromProfit), availableCapital)
+      break
+    case 'custom':
+      fromCapital = customCapital
+      fromProfit = customProfit
+      break
+  }
+  const newMoney = round(total - fromCapital - fromProfit)
+  const valid = newMoney >= 0 && fromCapital <= availableCapital && fromProfit <= availableProfit
+  return { fromCapital, fromProfit, newMoney, valid }
 }

@@ -31,6 +31,7 @@ export interface Product {
   own_price: number | null
   price: number
   on_hand: number
+  stock_value: number
   last_cost: number | null
   sold: number
 }
@@ -141,7 +142,7 @@ export async function loadSnapshot(): Promise<Snapshot> {
     all<Brand>('brands', 'id,name,suggested_price', (q) =>
       q.is('archived_at', null).order('created_at').order('id'),
     ),
-    all<Product>('v_products', 'id,brand_id,name,own_price,price,on_hand,last_cost,sold', (q) =>
+    all<Product>('v_products', 'id,brand_id,name,own_price,price,on_hand,stock_value,last_cost,sold', (q) =>
       q.order('name').order('id'),
     ),
     all<Batch>('v_batches', 'product_id,remaining,unit_cost', (q) => q.gt('remaining', 0).order('seq')),
@@ -231,15 +232,22 @@ export const recordRestock = (r: {
   fromProfit: number
   newMoney: number
   opening: boolean
+  pickupCost: number
+  pickupNote: string
 }) =>
-  call('record_restock', {
+  call(r.opening ? 'record_restock' : 'record_purchase', {
     p_id: r.id,
     p_items: r.items,
     p_from_capital: r.fromCapital,
     p_from_profit: r.fromProfit,
     p_new_money: r.newMoney,
-    p_opening: r.opening,
+    ...(r.opening ? { p_opening: true } : { p_pickup_cost: r.pickupCost, p_pickup_note: r.pickupNote }),
   })
+export const recordPersonalUse = (id: string, product: string, qty: number, cost: number) =>
+  call('record_personal_use', { p_id: id, p_product: product, p_qty: qty, p_expected_cost: cost })
+export const reconcileCash = (id: string, expected: Summary, counted: number, capital: number, note: string) =>
+  call('reconcile_cash', { p_id: id, p_expected_capital: expected.capital, p_expected_profit: expected.profit,
+    p_counted: counted, p_capital: capital, p_note: note })
 export const recordFundMove = (id: string, kind: FundKind, amount: number, note: string) =>
   call('record_fund_move', { p_id: id, p_kind: kind, p_amount: amount, p_note: note })
 export const voidEntry = (kind: EntryKind, id: string) => call('void_entry', { p_kind: kind, p_id: id })

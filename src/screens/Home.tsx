@@ -127,16 +127,20 @@ export function Home({ data, records, open }: { data: Snapshot; records: Records
           <h2 className="flex items-baseline justify-between gap-4">
             Cash on hand <strong className="text-[1.6rem] tracking-[-0.03em]"><Count value={round(s.capital + s.profit)} format={peso} /></strong>
           </h2>
-          <SplitBar capital={s.capital} profit={s.profit} />
+          <SplitBar capital={s.capital} profit={s.profit} cash />
+          <small>Money available now. Unsold stock still holds some of your puhunan.</small>
           {(s.capital < 0 || s.profit < 0) && <p className="border-l-3 border-chart-3 pl-3">Below zero because something was undone after its money was spent.</p>}
-          <Button variant="link" size="inline" className="justify-self-start" onClick={() => open({ sheet: 'fund' })}><ArrowLeftRight />Add or take out money</Button>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button size="sm" variant="outline" onClick={() => open({ sheet: 'cash_count' })}>Check cash balance</Button>
+            <Button variant="link" size="inline" onClick={() => open({ sheet: 'fund' })}><ArrowLeftRight />Add or take out money</Button>
+          </div>
         </div>
         <dl className="grid grid-cols-2 gap-x-4 gap-y-4.5 xl:grid-cols-4">
           {[
             { name: 'Sales this month', value: s.month_total, note: `${s.month_qty} item${s.month_qty === 1 ? '' : 's'}` },
             { name: 'Profit this month', value: s.month_profit, note: 'counts unpaid sales' },
-            { name: 'Utang to collect', value: s.owed, note: `${people.length} ${people.length === 1 ? 'person' : 'people'}` },
-            { name: 'Stock at puhunan', value: s.stock_value, note: `${s.stock_qty} item${s.stock_qty === 1 ? '' : 's'}` },
+            { name: 'Utang to collect', value: s.owed, note: 'Cash you haven’t received yet' },
+            { name: 'Puhunan in stock', value: s.stock_value, note: `${s.stock_qty} unsold item${s.stock_qty === 1 ? '' : 's'} at cost` },
           ].map((x) => (
             <div key={x.name} className="min-w-0 border-l-3 pl-3.5">
               <dt className="text-[0.92rem] text-muted-foreground">{x.name}</dt>

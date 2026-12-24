@@ -30,6 +30,7 @@ import { Stock } from './screens/Stock'
 import { Utang } from './screens/Utang'
 import { BrandSheet } from './sheets/BrandSheet'
 import { FlavorSheet } from './sheets/FlavorSheet'
+import { CashCountSheet } from './sheets/CashCountSheet'
 import { FundSheet } from './sheets/FundSheet'
 import { PaymentSheet } from './sheets/PaymentSheet'
 import { PasswordSheet } from './sheets/PasswordSheet'
@@ -45,6 +46,7 @@ export type Open =
   | { sheet: 'flavor'; product: Product }
   | { sheet: 'pay'; sales: Unpaid[] }
   | { sheet: 'fund' }
+  | { sheet: 'cash_count' }
   | { sheet: 'password' }
 
 /** Every transaction and every flavor sold, for the charts. */
@@ -251,6 +253,7 @@ function Shop({ username = '' }: { username?: string }) {
       {open?.sheet === 'pay' && <PaymentSheet key={openings} sales={open.sales} close={close} done={done} />}
       {open?.sheet === 'password' && <PasswordSheet key={openings} username={username} close={close} done={done} />}
       {open?.sheet === 'setup' && <SetupSheet key={openings} step={open.step} close={close} done={done} />}
+      {data && open?.sheet === 'cash_count' && <CashCountSheet key={openings} summary={data.summary} close={close} done={done} />}
       {data && open?.sheet === 'fund' && <FundSheet key={openings} summary={data.summary} close={close} done={done} />}
       </AnimatePresence>
       <Toaster />

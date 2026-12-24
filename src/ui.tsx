@@ -187,10 +187,10 @@ export const Tag = ({ name, tone = 3, person }: { name: string; tone?: number; p
 )
 
 /** Where the money goes: puhunan, tubo, and what is still owed, drawn to scale. */
-export function SplitBar({ capital, profit, owed }: { capital: number; profit: number; owed?: number }) {
+export function SplitBar({ capital, profit, owed, cash }: { capital: number; profit: number; owed?: number; cash?: boolean }) {
   const parts = [
-    { label: 'Puhunan', value: capital, color: 'bg-chart-1' },
-    { label: 'Tubo', value: profit, color: 'bg-chart-2' },
+    { label: cash ? 'Cash puhunan' : 'Puhunan', value: capital, color: 'bg-chart-1' },
+    { label: cash ? 'Cash tubo' : 'Tubo', value: profit, color: 'bg-chart-2' },
     ...(owed === undefined ? [] : [{ label: 'Utang', value: owed, color: 'bg-chart-3' }]),
   ]
   return (
