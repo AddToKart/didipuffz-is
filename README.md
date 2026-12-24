@@ -13,6 +13,30 @@ Use Node.js 24 or newer. Run `npm ci` once if dependencies are missing.
 
 Open the local URL printed in the terminal. The demo runs the SQL migrations in memory with PGlite. It skips login and ignores Supabase credentials. Tabs share the same test shop until you stop the process with Ctrl+C. Restart to reset. Use fictional data only.
 
+## Run the app and database on Kiri
+
+On Windows, start Kiri and run this from the project folder:
+
+```powershell
+npm run docker:up
+```
+
+- App and account setup at [127.0.0.1:8080](http://127.0.0.1:8080/)
+- Supabase Studio at [127.0.0.1:54323](http://127.0.0.1:54323/)
+- Local Supabase API on port 54321 and Postgres on port 54322
+
+The first run downloads the images. The script starts Postgres, Auth, the REST API and Studio with the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started), applies the repository migrations, and builds the frontend in Kiri. Create a local username on the app and complete setup for that account. The local stack starts empty and uses its own database and accounts.
+
+Run `npm run docker:up` again after code or migration changes. Run `npm run docker:stop` to stop this stack and keep the local database. These commands use `.docker-local` for local state and the `kiri` Docker context. Treat this as a local development stack. Keep the database, API and Studio ports off public networks.
+
+With the stack running, `npm run test:kiri` checks real local Auth and PostgREST against temporary accounts. It verifies prices and costs to the centavo, concurrent sales, payments, stock, cash, history and undo, then deletes its test accounts. Run `npm test` for the database and calculation regression suite.
+
+## Share available stock
+
+Open **Stock**, choose **Share stock**, and publish a page name. Copy the link to send to clients. Guests can search by brand or flavor and see how many units are available. The count excludes reserved units.
+
+**Turn off link** disables that address. Publishing again gives you a new address. Links from the Kiri setup work on the local machine. For clients to open the link elsewhere, publish it from the deployed site.
+
 ## The live site
 
 It runs at https://didipuffz.vercel.app, with its data in the Supabase project `didipuffz` (`csifyvsckdggpyhvpmaa`, Singapore). The two sections after this one are only needed to build it again from scratch.
@@ -24,7 +48,7 @@ It runs at https://didipuffz.vercel.app, with its data in the Supabase project `
 ## Set up Supabase (once)
 
 1. Create a project at supabase.com. Pick the Singapore region, the closest to Manila.
-2. In **SQL Editor**, run `supabase/migrations/0001_init.sql`, `0002_workflows.sql`, `0003_reports.sql`, `0004_remove_with_stock.sql` and `0005_cash_and_purchases.sql` in order. Skip any migrations you already applied.
+2. In **SQL Editor**, run the SQL files in `supabase/migrations` in numbered order. Skip migrations you already applied.
 3. In **Authentication > Sign In / Providers**:
    - **Allow new users to sign up**: on, for now.
    - **Email**: enabled, with **Confirm email** turned **off**. Usernames have no mailbox, so a confirmation could never arrive.

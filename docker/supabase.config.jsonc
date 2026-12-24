@@ -1,0 +1,59 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "didipuffz-kiri",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": [
+      "public",
+      "graphql_public"
+    ],
+    "extra_search_path": [
+      "public",
+      "extensions"
+    ],
+    "max_rows": 1000
+  },
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    "major_version": 17,
+    "seed": {
+      "enabled": false
+    }
+  },
+  "studio": {
+    "enabled": true,
+    "port": 54323,
+    "api_url": "http://127.0.0.1"
+  },
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:8080",
+    "additional_redirect_urls": [
+      "http://localhost:8080"
+    ],
+    "enable_signup": true,
+    "minimum_password_length": 8,
+    "email": {
+      "enabled": true,
+      "require_current_password": true,
+      "enable_confirmations": false
+    }
+  },
+  "realtime": {
+    "enabled": false
+  },
+  "storage": {
+    "enabled": false
+  },
+  "local_smtp": {
+    "enabled": false
+  },
+  "analytics": {
+    "enabled": false
+  },
+  "edge_runtime": {
+    "enabled": false
+  }
+}

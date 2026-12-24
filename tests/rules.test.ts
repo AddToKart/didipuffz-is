@@ -544,6 +544,10 @@ test('login rules: usernames, passwords and refusing a secret key in the build',
   expect(keyProblem(url, jwt('anon'))).toBeNull()
   expect(keyProblem(url, 'sb_publishable_abc')).toBeNull()
   expect(keyProblem(url + '/rest/v1', 'sb_publishable_abc')).not.toBeNull()
+  const localApi = 'http://127.0.0.1:54321'
+  expect(keyProblem(localApi, 'sb_publishable_abc', true)).toBeNull()
+  expect(keyProblem(localApi, 'sb_publishable_abc')).not.toBeNull()
+  expect(keyProblem(localApi, 'sb_secret_abc', true)?.secret).toBe(true)
 })
 
 test('pickup expense stays in FIFO cost and tubo can fund an entire new purchase', async () => {

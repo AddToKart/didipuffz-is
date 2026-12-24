@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "demo": "node demo.mjs",
+    "docker:up": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File docker/kiri.ps1 Up",
+    "docker:stop": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File docker/kiri.ps1 Stop",
+    "test:kiri": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File docker/kiri.ps1 Test",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run"
