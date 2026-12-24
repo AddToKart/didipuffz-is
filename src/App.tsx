@@ -37,6 +37,7 @@ import { PasswordSheet } from './sheets/PasswordSheet'
 import { RestockSheet } from './sheets/RestockSheet'
 import { SetupSheet } from './sheets/SetupSheet'
 import { SellSheet } from './sheets/SellSheet'
+import { ShareStockSheet } from './sheets/ShareStockSheet'
 
 export type Open =
   | { sheet: 'sell'; product: Product; hold?: Hold; reserve?: boolean }
@@ -47,6 +48,7 @@ export type Open =
   | { sheet: 'pay'; sales: Unpaid[] }
   | { sheet: 'fund' }
   | { sheet: 'cash_count' }
+  | { sheet: 'share_stock' }
   | { sheet: 'password' }
 
 /** Every transaction and every flavor sold, for the charts. */
@@ -255,6 +257,7 @@ function Shop({ username = '' }: { username?: string }) {
       {open?.sheet === 'setup' && <SetupSheet key={openings} step={open.step} close={close} done={done} />}
       {data && open?.sheet === 'cash_count' && <CashCountSheet key={openings} summary={data.summary} close={close} done={done} />}
       {data && open?.sheet === 'fund' && <FundSheet key={openings} summary={data.summary} close={close} done={done} />}
+      {open?.sheet === 'share_stock' && <ShareStockSheet key={openings} close={close} />}
       </AnimatePresence>
       <Toaster />
     </>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { PackagePlus, Plus } from 'lucide-react'
+import { Link2, PackagePlus, Plus } from 'lucide-react'
 import { cn } from 'cn'
 import { AnimatePresence, motion } from 'motion/react'
 import { Button } from '@/components/ui/button'
@@ -46,6 +46,9 @@ export function Stock({
     <>
       <div className="flex flex-wrap items-center gap-2.5">
         <h1 className="mr-auto max-xs:basis-full">Stock</h1>
+        <Button variant="outline" className="max-xs:basis-full" onClick={() => open({ sheet: 'share_stock' })}>
+          <Link2 /> Share stock
+        </Button>
         <Button variant="outline" className="max-xs:flex-1" onClick={() => open({ sheet: 'brand' })}>
           <Plus />
           Add brand

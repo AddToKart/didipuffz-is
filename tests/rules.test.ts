@@ -492,7 +492,10 @@ test('security: outsiders get nothing, accounts never see each other, and tables
     // A new table or view has to be protected before this passes.
     expect(r.kind === 'v' ? r.invoker : r.rls, r.name).toBe(true)
     await expect(outsider(`select * from ${r.name}`), r.name).rejects.toThrow(/permission denied/)
-    if (r.name !== 'v_summary') {
+    if (r.name === 'stock_shares') {
+      await expect(q('select * from stock_shares')).rejects.toThrow(/permission denied/)
+      await expect(stranger('select * from stock_shares')).rejects.toThrow(/permission denied/)
+    } else if (r.name !== 'v_summary') {
       expect((await q(`select * from ${r.name}`)).length, r.name).toBeGreaterThan(0)
       expect(await stranger(`select * from ${r.name}`), r.name).toEqual([])
     }
@@ -502,7 +505,7 @@ test('security: outsiders get nothing, accounts never see each other, and tables
 
   const open = await db.query(`select p.proname from pg_proc p where p.pronamespace='public'::regnamespace
     and has_function_privilege('anon', p.oid, 'execute')`)
-  expect(open.rows).toEqual([])
+  expect(open.rows).toEqual([{ proname: 'get_shared_stock' }])
   const loose = await db.query(`select p.proname from pg_proc p where p.pronamespace='public'::regnamespace and p.prosecdef
     and not coalesce(p.proconfig::text like '%search_path=%', false)`)
   expect(loose.rows).toEqual([])
@@ -591,4 +594,36 @@ test('personal use consumes available stock at cost without making a sale or uta
   expect(log!.title).toBe('Personal use, 2 items')
   await q("select void_entry('removal',$1)", [removal])
   expect(await summary()).toMatchObject({ stock_qty: 3, stock_value: 405 })
+})
+
+test('guest stock links expose only unreserved stock for the publishing shop and can be revoked', async () => {
+  const { products: [lime, mango] } = await brand('Test Brand', 250, ['Lime', 'Mango'])
+  await restock(id(), mango!, 3, 135, [0, 0, 0], true)
+  await restock(id(), lime!, 1, 100, [0, 0, 0], true)
+  await q("select reserve_stock($1,$2,1,'Private buyer')", [id(), lime])
+  const guest = as(db, null)
+  const other = id()
+  await db.query('insert into auth.users values ($1)', [other])
+  const stranger = as(db, other)
+
+  const get = async (code: string) => (await guest('select get_shared_stock($1) catalog', [code]))[0]!.catalog
+  expect(await get(id())).toBeNull()
+  await expect(guest("select publish_stock_share('Guests cannot publish')")).rejects.toThrow(/permission denied/)
+
+  const share = (await q("select publish_stock_share('My shop') share"))[0]!.share
+  const catalog = { title: 'My shop', brands: [{ name: 'Test Brand', items: [{ name: 'Mango', available: 3 }] }] }
+  expect(await get(share.code)).toEqual(catalog)
+  expect((await stranger('select get_stock_share() share'))[0]!.share).toBeNull()
+  await stranger('select unpublish_stock_share()')
+  expect(await get(share.code)).toEqual(catalog)
+
+  await sell(id(), mango!, 2, 250, 500)
+  expect(await get(share.code)).toEqual({
+    title: 'My shop', brands: [{ name: 'Test Brand', items: [{ name: 'Mango', available: 1 }] }],
+  })
+  await q('select archive_product($1,1)', [mango])
+  expect(await get(share.code)).toEqual({ title: 'My shop', brands: [] })
+  await q('select unpublish_stock_share()')
+  expect(await get(share.code)).toBeNull()
+  expect((await q("select publish_stock_share('My shop') share"))[0]!.share.code).not.toBe(share.code)
 })

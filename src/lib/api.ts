@@ -1,20 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { demo, demoRequest as local, supabaseUrl as url, supabaseKey as key } from './backend'
+import type { StockShare } from './stock-share'
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined
-const key = import.meta.env.VITE_SUPABASE_KEY as string | undefined
-export const demo = import.meta.env.DEV && import.meta.env.MODE === 'demo'
+export { demo }
 export const configured = !demo && Boolean(url && key)
 
-async function local<T>(action: string, args: Record<string, unknown> = {}): Promise<T> {
-  const response = await fetch('/__demo', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, args }),
-  })
-  const result = await response.json()
-  if (!response.ok) throw new Error(result.message)
-  return result
-}
 /** Auth endpoints that supabase-js has no method for. */
 export const authUrl = (path: string) => `${url}/auth/v1/${path}?apikey=${encodeURIComponent(key!)}`
 export const supabase = (configured ? createClient(url!, key!) : null) as SupabaseClient
@@ -198,6 +188,22 @@ async function call(fn: string, args: Record<string, unknown>) {
   const { error } = await supabase.rpc(fn, args)
   if (error) throw toError(error)
 }
+
+export async function getStockShare(): Promise<StockShare | null> {
+  if (demo) return local<StockShare | null>('get_stock_share')
+  const { data, error } = await supabase.rpc('get_stock_share')
+  if (error) throw toError(error)
+  return data
+}
+
+export async function publishStockShare(title: string): Promise<StockShare> {
+  if (demo) return local<StockShare>('publish_stock_share', { p_title: title })
+  const { data, error } = await supabase.rpc('publish_stock_share', { p_title: title })
+  if (error) throw toError(error)
+  return data
+}
+
+export const unpublishStockShare = () => call('unpublish_stock_share', {})
 
 export const saveBrand = (id: string, name: string, price: number, flavors: string[]) =>
   call('save_brand', { p_id: id, p_name: name, p_price: price, p_flavors: flavors })

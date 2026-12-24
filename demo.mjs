@@ -128,6 +128,17 @@ for (const name of [
 
 async function run({ action, args }) {
   if (action === 'snapshot') return (await query(snapshot))[0].result
+  if (action === 'get_stock_share') return (await query('select public.get_stock_share() result'))[0].result
+  if (action === 'publish_stock_share') {
+    return (await query('select public.publish_stock_share($1) result', [args.p_title]))[0].result
+  }
+  if (action === 'unpublish_stock_share') {
+    await query('select public.unpublish_stock_share()')
+    return null
+  }
+  if (action === 'get_shared_stock') {
+    return (await as(db, null)('select public.get_shared_stock($1) result', [args.p_code]))[0].result
+  }
   if (action === 'activity') {
     return (
       await query(
