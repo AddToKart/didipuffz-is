@@ -24,3 +24,12 @@ export function ticks(max: number, whole = false) {
   const count = Math.ceil(max / step - 1e-9)
   return Array.from({ length: count + 1 }, (_, i) => i * step)
 }
+
+/** Use a common tick interval above and below zero when a report has losses. */
+export function signedTicks(min: number, max: number, whole = false) {
+  if (min >= 0) return ticks(max, whole)
+  const step = ticks(max - min, whole)[1]!
+  const first = Math.floor(min / step + 1e-9)
+  const last = Math.ceil(max / step - 1e-9)
+  return Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step)
+}

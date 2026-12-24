@@ -1,5 +1,5 @@
 import type { Activity, ItemSale } from './api'
-import { round } from './money'
+import { round } from './money.ts'
 
 export const localDate = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Manila',

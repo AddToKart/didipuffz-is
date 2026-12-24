@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { motion, useInView } from 'motion/react'
-import { smoothPath, ticks } from './lib/chart'
+import { signedTicks, smoothPath } from './lib/chart'
 import { Count, useSweep } from './motion'
 
 export type Hue = 'grape' | 'mint' | 'mango' | 'lychee' | 'ghost'
@@ -18,7 +18,7 @@ const hues: Record<Hue, string> = {
 const tick = 'fill-muted-foreground text-[12.5px] tabular-nums'
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 })
-const axis = (n: number) => (n >= 10000 ? compact.format(n) : n.toLocaleString('en'))
+const axis = (n: number) => (Math.abs(n) >= 10000 ? compact.format(n) : n.toLocaleString('en'))
 
 export function Legend({ series, line }: { series: Series[]; line?: boolean }) {
   return (
@@ -68,16 +68,26 @@ export function Plot({
   const count = x.length
   const left = bleed ? 0 : 46, right = bleed ? 0 : 10, top = labelled ? 58 : 16, bottom = bleed ? 38 : 28
   const plotW = Math.max(0, width - left - right), plotH = height - top - bottom
-  const totals = x.map((_, i) => {
-    const values = series.map((s) => Math.max(0, s.values[i] ?? 0))
-    return shape === 'stack' ? values.reduce((a, b) => a + b, 0) : Math.max(...values)
+  let high = 0
+  let low = 0
+  x.forEach((_, i) => {
+    const values = series.map((s) => s.values[i] ?? 0)
+    if (shape === 'stack') {
+      high = Math.max(high, values.reduce((n, value) => n + Math.max(0, value), 0))
+      low = Math.min(low, values.reduce((n, value) => n + Math.min(0, value), 0))
+    } else {
+      high = Math.max(high, ...values)
+      low = Math.min(low, ...values)
+    }
   })
-  const marks = ticks(Math.max(...totals, 0), whole)
-  const peak = bleed ? Math.max(...totals, 1) : marks.at(-1)!
+  const marks = signedTicks(low, high, whole)
+  const peak = bleed ? Math.max(high, 1) : marks.at(-1)!
+  const floor = bleed ? low : marks[0]!
+  const span = peak - floor
   const seen = useInView(box, { once: true, amount: 0.25 })
-  const heights = useSweep(series.map((s) => s.values.map((v) => (v ?? 0) / peak)), seen && width > 0)
-  const at01 = (h: number) => top + plotH * (1 - h)
-  const y = (n: number) => at01(n / peak)
+  const heights = useSweep(series.map((s) => s.values.map((v) => (v ?? 0) / span)), seen && width > 0)
+  const at01 = (h: number) => top + plotH * (1 - h + floor / span)
+  const y = (n: number) => at01(n / span)
   const band = plotW / Math.max(1, count)
   const wave = shape === 'wave'
   const spread = wave && !labelled
@@ -152,21 +162,25 @@ export function Plot({
             )
           })}
           {!wave && x.map((_, i) => {
-            let base = 0
+            let positiveBase = 0
+            let negativeBase = 0
             return series.map((s, j) => {
-              const v = Math.max(0, heights[j]![i]!)
+              const v = heights[j]![i]!
               if (!v) return null
               const stack = shape === 'stack'
-              const from = stack ? base : 0
-              base += v
-              const last = !stack || series.slice(j + 1).every((n) => !((n.values[i] ?? 0) > 0))
+              const from = stack ? (v > 0 ? positiveBase : negativeBase) : 0
+              if (v > 0) positiveBase += v
+              else negativeBase += v
+              const last = !stack || series.slice(j + 1).every((n) => Math.sign(n.values[i] ?? 0) !== Math.sign(v))
               const bx = stack ? px(i) - barW / 2 : px(i) + (j - series.length / 2) * (barW + 2) + 1
-              const h = Math.max(0, at01(from) - at01(from + v) - (from ? 2 : 0))
+              const extent = Math.abs(at01(from) - at01(from + v))
+              const h = extent - (from ? Math.min(2, extent / 3) : 0)
               const r = last ? Math.min(4, h, barW / 2) : 0
-              const t = at01(from + v)
+              const t = v > 0 ? at01(from + v) : at01(from + v) - h
               return (
-                <path key={s.name + i} fill={hues[s.hue]} className={cn('transition-opacity duration-300', selected !== undefined && selected !== i && 'opacity-45')}
-                  d={`M${bx},${t + h}V${t + r}Q${bx},${t} ${bx + r},${t}H${bx + barW - r}Q${bx + barW},${t} ${bx + barW},${t + r}V${t + h}Z`} />
+                <rect key={s.name + i} fill={hues[s.hue]}
+                  className={cn('transition-opacity duration-300', selected !== undefined && selected !== i && 'opacity-45')}
+                  x={bx} y={t} width={barW} height={h} rx={r} />
               )
             })
           })}

@@ -7,9 +7,9 @@ export const round = (n: number) => Math.round(n * 100) / 100
 
 /** Reads a typed amount. Returns null when it is empty or not a valid amount. */
 export function parseAmount(text: string): number | null {
-  const clean = text.replaceAll(',', '').trim()
-  if (!/^\d+(\.\d{0,2})?$/.test(clean)) return null
-  const amount = Number(clean)
+  const value = text.trim()
+  if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{0,2})?$/.test(value)) return null
+  const amount = Number(value.replaceAll(',', ''))
   return Number.isSafeInteger(Math.round(amount * 100)) ? amount : null
 }
 

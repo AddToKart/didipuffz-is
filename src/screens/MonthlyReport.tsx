@@ -74,7 +74,10 @@ export function MonthlyReport({ months, rows, items, selected, select }: {
   const days = Array.from({ length: Math.max(...race.map((r) => r.values.length)) }, (_, i) => String(i + 1))
   const split: Series[] = [
     { name: 'Puhunan', hue: 'grape', values: shown.map((s) => s.cost) },
-    { name: 'Profit', hue: 'mint', values: shown.map((s) => s.earned) },
+    { name: 'Gross profit', hue: 'mint', values: shown.map((s) => s.earned >= 0 ? s.earned : null) },
+    ...(shown.some((s) => s.earned < 0)
+      ? [{ name: 'Gross loss', hue: 'lychee' as const, values: shown.map((s) => s.earned < 0 ? s.earned : null) }]
+      : []),
   ]
   const flow: Series[] = [
     { name: 'Restocked', hue: 'mango', values: shown.map((s) => s.restocked) },
@@ -214,8 +217,8 @@ export function MonthlyReport({ months, rows, items, selected, select }: {
         </Card>
 
         <Card className="lg:col-span-3">
-          <CardHeader><CardTitle>Where sales went</CardTitle><Legend series={split} /></CardHeader>
-          <Plot shape="stack" height={250} label="Sales by month, split into puhunan and profit" x={names} titles={titles}
+          <CardHeader><CardTitle>Cost, profit and loss</CardTitle><Legend series={split} /></CardHeader>
+          <Plot shape="stack" height={250} label="Cost of stock sold and gross profit or loss by month" x={names} titles={titles}
             series={split} format={peso} selected={index - start} onSelect={pick} />
         </Card>
         <Card className="lg:col-span-3">
